@@ -84,6 +84,16 @@
   .hbar .t i{ display:block; height:100%; background:#2F8F5B; border-radius:7px; }
   .hbar .v{ text-align:right; font-weight:700; }
   svg text{ font-family:'Plus Jakarta Sans', sans-serif; }
+  .biaya-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+  .bc{ border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
+  .bc .bh{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; font-weight:700; color:var(--ink-soft); }
+  .bc b{ font-size:22px; color:var(--green-900); line-height:1.15; }
+  .bc .meter{ height:8px; border-radius:99px; background:#E9EFEA; overflow:hidden; } .bc .meter i{ display:block; height:100%; background:#2F8F5B; border-radius:99px; }
+  .bc .meter i.warn{ background:#C9A227; } .bc .meter i.bad{ background:#B4472F; }
+  .bc small{ font-size:12px; color:var(--ink-soft); line-height:1.4; }
+  .bhasil{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; background:#F3F7F3; border-radius:14px; padding:14px 16px; }
+  .bhasil div{ display:flex; flex-direction:column; gap:2px; } .bhasil b{ font-size:19px; color:var(--green-900); } .bhasil span{ font-size:12px; color:var(--ink-soft); }
+  @media (max-width:900px){ .biaya-grid{ grid-template-columns:1fr; } .bhasil{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
   .legend{ display:flex; gap:16px; font-size:12.5px; color:var(--ink-soft); margin-top:6px; }
   .legend i{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:6px; }
 
@@ -301,6 +311,15 @@
 
       <div class="kstrip" id="kpis"></div>
 
+      <div class="panel" style="margin-bottom:18px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+          <h3>Biaya dan hasil rekrutmen</h3>
+          <button type="button" class="btn btn-light" id="biayaAtur" style="padding:6px 12px;font-size:12.5px">Atur anggaran</button>
+        </div>
+        <p class="sub" id="biayaSub">Biaya n8n, OpenAI, dan iklan Meta dibandingkan dengan hasil rekrutmen.</p>
+        <div id="biaya"></div>
+      </div>
+
       <div class="dgrid">
         <div class="panel">
           <h3>Perlu ditindaklanjuti</h3>
@@ -378,7 +397,7 @@
 
     <section id="tab-set" class="hidden">
       <div class="toolbar"><h2>Pengaturan bot</h2></div>
-      <div class="seg" role="tablist"><button type="button" class="on" data-seg="faq">Jawaban bot</button><button type="button" data-seg="khusus">Kontak khusus</button><button type="button" data-seg="gel">Gelombang & kuota</button></div>
+      <div class="seg" role="tablist"><button type="button" class="on" data-seg="faq">Jawaban bot</button><button type="button" data-seg="khusus">Kontak khusus</button><button type="button" data-seg="gel">Gelombang & kuota</button><button type="button" data-seg="biaya">Biaya & anggaran</button></div>
       <div id="setKey"></div>
       <div id="segFaq">
         <div class="tip">Bot memakai daftar ini untuk menjawab calon santri. Perubahan langsung dipakai bot pada pesan berikutnya, tanpa perlu Publish ulang di n8n.</div>
@@ -397,6 +416,23 @@
           <label for="gManual">Jumlah yang sudah diterima (opsional)</label>
           <input id="gManual" type="number" min="0" max="500" placeholder="Kosongkan agar dihitung otomatis dari tahap Diterima di Pipeline">
           <div class="row" style="margin-top:14px"><button class="btn btn-primary" id="gSave" type="button">Simpan</button><span class="note" id="gMsg"></span></div>
+        </div>
+      </div>
+      <div id="segBiaya" class="hidden">
+        <div class="tip">Dipakai untuk panel "Biaya dan hasil rekrutmen" di dashboard. Biaya OpenAI, iklan Meta, dan jumlah eksekusi n8n diambil otomatis oleh n8n setiap pagi. Isian di bawah ini untuk saldo dan anggaran yang tidak bisa dibaca otomatis.</div>
+        <div class="panel ed" style="max-width:640px">
+          <label for="bKurs">Kurs dolar (Rp per US$1)</label><input id="bKurs" type="number" min="1000" placeholder="17000">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div><label for="bN8nUsd">Biaya n8n per bulan (US$)</label><input id="bN8nUsd" type="number" step="0.01" min="0" placeholder="26.64"></div>
+            <div><label for="bN8nMulai">Mulai bayar n8n</label><input id="bN8nMulai" type="date"></div>
+          </div>
+          <label for="bN8nKuota">Batas eksekusi n8n per bulan</label><input id="bN8nKuota" type="number" min="1" placeholder="2500">
+          <label for="bOaTopup">Total saldo OpenAI yang sudah di-top up (US$)</label><input id="bOaTopup" type="number" step="0.01" min="0" placeholder="Contoh: 10">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div><label for="bIklanAnggaran">Anggaran iklan yang disiapkan (Rp)</label><input id="bIklanAnggaran" type="number" min="0" placeholder="Contoh: 1200000"></div>
+            <div><label for="bIklanManual">Iklan terpakai, isi manual (Rp)</label><input id="bIklanManual" type="number" min="0" placeholder="Kosongkan bila otomatis"></div>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn btn-primary" id="bSave" type="button">Simpan</button><span class="note" id="bMsg"></span></div>
         </div>
       </div>
       <div id="segKhusus" class="hidden">
@@ -736,7 +772,7 @@
     var waSetelah = dp.filter(function(L){ return L.wa && num(L.wa.pertama_ms) > L.daftar.ms; }).length;
     $('sources').innerHTML = hbars([['Chat WA dulu, lalu daftar', dariWa], ['Daftar dulu, lalu chat WA', waSetelah], ['Langsung daftar tanpa chat', dp.length - dariWa - waSetelah]], 'Belum ada pendaftar di periode ini.');
     $('statuses').innerHTML = hbars(PIPE.map(function(p){ return [p[1], calon.filter(function(L){ return L.wa && L.pipe === p[0]; }).length]; }), 'Belum ada data.');
-    renderQuota(); renderUq();
+    renderQuota(); renderUq(); renderBiaya();
   }
   function spark(series){
     var W = 200, H = 28, max = Math.max.apply(null, series.concat([1])), n = series.length;
@@ -935,6 +971,77 @@
       '<div><b>' + isi + ' dari ' + k + ' kuota</b><span>' + esc(c.gel_nama || 'Gelombang ini') + ' · sisa ' + sisa + ' kursi</span>' + (tutup ? '<em>' + tutup + '</em>' : '') + '</div>';
   }
 
+  // ---------- Biaya dan hasil ----------
+  function rp(v){ return 'Rp' + Math.round(v || 0).toLocaleString('id-ID'); }
+  function biayaData(){ var d = S.crm['_biaya']; if(!d || !d.data) return null; try { return JSON.parse(d.data); } catch(e){ return null; } }
+  function fillBiaya(){
+    var c = conf();
+    $('bKurs').value = c.b_kurs || ''; $('bN8nUsd').value = (c.b_n8n_usd != null ? c.b_n8n_usd : ''); $('bN8nMulai').value = c.b_n8n_mulai || '';
+    $('bN8nKuota').value = c.b_n8n_kuota || ''; $('bOaTopup').value = (c.b_oa_topup != null ? c.b_oa_topup : '');
+    $('bIklanAnggaran').value = (c.b_iklan_anggaran != null ? c.b_iklan_anggaran : ''); $('bIklanManual').value = (c.b_iklan_manual != null ? c.b_iklan_manual : '');
+  }
+  function angka(id){ var v = $(id).value; return v === '' ? null : +v; }
+  $('bSave').addEventListener('click', function(){
+    $('bSave').disabled = true; $('bMsg').textContent = 'Menyimpan…';
+    simpanConf({ b_kurs: angka('bKurs'), b_n8n_usd: angka('bN8nUsd'), b_n8n_mulai: $('bN8nMulai').value || '', b_n8n_kuota: angka('bN8nKuota'), b_oa_topup: angka('bOaTopup'), b_iklan_anggaran: angka('bIklanAnggaran'), b_iklan_manual: angka('bIklanManual') })
+      .then(function(){ $('bMsg').textContent = 'Tersimpan. Panel biaya di dashboard sudah diperbarui.'; })
+      .catch(function(e){ $('bMsg').textContent = 'Gagal menyimpan: ' + (e.code === 'permission-denied' ? 'akses ditolak aturan Firestore.' : e.message); })
+      .then(function(){ $('bSave').disabled = false; });
+  });
+  $('biayaAtur').addEventListener('click', function(){ document.querySelector('.tab[data-tab=set]').click(); document.querySelector('.seg button[data-seg=biaya]').click(); });
+  function meter(p){ p = Math.max(0, Math.min(100, p || 0)); return '<div class="meter"><i class="' + (p >= 90 ? 'bad' : p >= 70 ? 'warn' : '') + '" style="width:' + p + '%"></i></div>'; }
+  function renderBiaya(){
+    var c = conf(), d = biayaData() || {}, kurs = +c.b_kurs || 17000, html = '';
+    // n8n
+    var n8nUsd = c.b_n8n_usd != null ? +c.b_n8n_usd : 26.64, bulanN8n = 0, tagihBerikut = '';
+    if(c.b_n8n_mulai){
+      var m0 = new Date(c.b_n8n_mulai + 'T00:00:00'), now = new Date();
+      bulanN8n = (now.getFullYear() - m0.getFullYear()) * 12 + now.getMonth() - m0.getMonth() + (now.getDate() >= m0.getDate() ? 1 : 0);
+      bulanN8n = Math.max(1, bulanN8n);
+      var nx = new Date(m0); nx.setMonth(m0.getMonth() + bulanN8n); tagihBerikut = nx.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
+    }
+    var n8nRp = bulanN8n * n8nUsd * kurs, kuota = +c.b_n8n_kuota || 2500, eks = d.n8n ? d.n8n.eksekusi_bulan_ini : null;
+    html += '<div class="biaya-grid">';
+    html += '<div class="bc"><div class="bh"><span>n8n (otomasi bot)</span><span>' + (bulanN8n ? bulanN8n + ' bulan' : '') + '</span></div><b>' + (c.b_n8n_mulai ? rp(n8nRp) : 'Belum diatur') + '</b>' +
+      (eks != null ? meter(eks / kuota * 100) + '<small>Eksekusi bulan ini <strong>' + eks.toLocaleString('id-ID') + '</strong> dari ' + kuota.toLocaleString('id-ID') + ', sisa ' + Math.max(0, kuota - eks).toLocaleString('id-ID') + '.' : '<small>Jumlah eksekusi belum terbaca.') +
+      (tagihBerikut ? ' Tagihan berikutnya ' + tagihBerikut + ' (US$' + n8nUsd + ').' : ' Isi tanggal mulai bayar di Atur anggaran.') + '</small></div>';
+    // OpenAI
+    var oa = d.openai, topup = c.b_oa_topup != null ? +c.b_oa_topup : null;
+    var oaHtml = '<div class="bc"><div class="bh"><span>OpenAI (otak bot)</span><span>' + (oa ? 'US$' + oa.usd_total.toFixed(2) : '') + '</span></div>';
+    if(oa){
+      oaHtml += '<b>' + rp(oa.usd_total * kurs) + '</b>';
+      if(topup != null){ var sisa = topup - oa.usd_total; oaHtml += meter(oa.usd_total / (topup || 1) * 100) + '<small>Sisa saldo sekitar <strong>US$' + sisa.toFixed(2) + ' (' + rp(sisa * kurs) + ')</strong> dari US$' + topup + '. Bulan ini US$' + oa.usd_bulan_ini.toFixed(2) + '.</small>'; }
+      else oaHtml += '<small>Bulan ini US$' + oa.usd_bulan_ini.toFixed(2) + '. Isi total top up di Atur anggaran untuk melihat sisa saldo.</small>';
+    } else oaHtml += '<b>Belum terbaca</b><small>Pasang workflow biaya di n8n dan kunci admin OpenAI.</small>';
+    html += oaHtml + '</div>';
+    // Iklan
+    var me = d.meta, manual = c.b_iklan_manual != null ? +c.b_iklan_manual : null, iklanRp = me ? me.spend : (manual || 0), angg = c.b_iklan_anggaran != null ? +c.b_iklan_anggaran : null;
+    var ikHtml = '<div class="bc"><div class="bh"><span>Iklan Meta</span><span>' + (me ? me.percakapan + ' percakapan' : manual != null ? 'manual' : '') + '</span></div>';
+    if(me || manual != null){
+      ikHtml += '<b>' + rp(iklanRp) + '</b>';
+      if(angg){ ikHtml += meter(iklanRp / angg * 100) + '<small>Sisa anggaran <strong>' + rp(angg - iklanRp) + '</strong> dari ' + rp(angg) + '.'; } else ikHtml += '<small>Isi anggaran iklan di Atur anggaran untuk melihat sisanya.';
+      if(me && me.percakapan) ikHtml += ' Biaya per percakapan iklan ' + rp(me.spend / me.percakapan) + '.';
+      ikHtml += '</small>';
+    } else ikHtml += '<b>Belum terbaca</b><small>Pasang token iklan Meta di n8n, atau isi angka manual di Atur anggaran.</small>';
+    html += ikHtml + '</div></div>';
+    // Hasil
+    var total = n8nRp + (oa ? oa.usd_total * kurs : 0) + iklanRp;
+    var calon = S.leads.filter(function(L){ return !L.khusus; });
+    var nWa = calon.filter(function(L){ return L.wa; }).length, nDaftar = S.daftar.length, nTerima = calon.filter(function(L){ return L.pipe === 'terima'; }).length;
+    html += '<div class="bhasil">' +
+      '<div><b>' + rp(total) + '</b><span>Total biaya</span></div>' +
+      '<div><b>' + (nWa ? rp(total / nWa) : '–') + '</b><span>Per kontak WA (' + nWa + ')</span></div>' +
+      '<div><b>' + (nDaftar ? rp(total / nDaftar) : '–') + '</b><span>Per pendaftar (' + nDaftar + ')</span></div>' +
+      '<div><b>' + (nTerima ? rp(total / nTerima) : '–') + '</b><span>Per santri diterima (' + nTerima + ')</span></div></div>';
+    if(me && me.rows && me.rows.length){
+      html += '<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Set iklan</th><th>Terpakai</th><th>Percakapan</th><th>Biaya per percakapan</th></tr></thead><tbody>' +
+        me.rows.map(function(r){ return '<tr><td>' + esc(r.nama) + '</td><td>' + rp(r.spend) + '</td><td>' + r.percakapan + '</td><td>' + (r.percakapan ? rp(r.spend / r.percakapan) : '–') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    $('biaya').innerHTML = html;
+    var upd = d.updated_ms ? 'Diperbarui ' + fmt(d.updated_ms, true) + '. ' : 'Data otomatis belum masuk. ';
+    $('biayaSub').innerHTML = esc(upd) + 'Kurs Rp' + kurs.toLocaleString('id-ID') + ' per US$.' + (d.err && d.err.length ? ' <span style="color:#B4472F">' + esc(d.err.join(' · ')) + '</span>' : '');
+  }
+
   // ---------- Belum bisa dijawab bot ----------
   var RE_TAKTAHU = /(informasi|info)[^.\n]{0,40}(tersedia|ada|bisa dilihat|dapat dilihat|cek|lihat)\s*(langsung\s*)?di\s*(website|situs|laman|lumbungquran)|belum (ada|memiliki|punya|tersedia) informasi|tidak (memiliki|ada|tersedia) informasi|tidak (dapat|bisa) (menjawab|memastikan)|(silakan|mohon|bisa) (langsung )?(menghubungi|hubungi|tanyakan ke) (pengurus|admin)/i;
   function unanswered(){
@@ -983,12 +1090,14 @@
   }
   document.querySelectorAll('.seg button').forEach(function(b){ b.addEventListener('click', function(){
     SET.seg = this.getAttribute('data-seg'); document.querySelectorAll('.seg button').forEach(function(x){ x.classList.toggle('on', x === b); });
-    $('segFaq').classList.toggle('hidden', SET.seg !== 'faq'); $('segKhusus').classList.toggle('hidden', SET.seg !== 'khusus'); $('segGel').classList.toggle('hidden', SET.seg !== 'gel');
+    $('segFaq').classList.toggle('hidden', SET.seg !== 'faq'); $('segKhusus').classList.toggle('hidden', SET.seg !== 'khusus'); $('segGel').classList.toggle('hidden', SET.seg !== 'gel'); $('segBiaya').classList.toggle('hidden', SET.seg !== 'biaya');
     if(SET.seg === 'gel'){ $('setKey').innerHTML = ''; fillGel(); return; }
+    if(SET.seg === 'biaya'){ $('setKey').innerHTML = ''; fillBiaya(); return; }
     initSet();
   }); });
   function initSet(){
     if(SET.seg === 'gel'){ fillGel(); return; }
+    if(SET.seg === 'biaya'){ fillBiaya(); return; }
     if(!getKey()){
       $('setKey').innerHTML = '<div class="panel" style="margin-bottom:14px"><h3>Masukkan kunci balas</h3><p class="sub">Sama dengan nilai Header Auth "Kunci Balas CRM" di n8n. Kunci hanya disimpan di browser ini.</p><div class="row"><input id="setKeyIn" class="search" type="password" placeholder="Kunci balas" style="max-width:360px"><button class="btn btn-primary" id="setKeySave" type="button">Simpan</button></div></div>';
       $('setKeySave').addEventListener('click', function(){ var k = $('setKeyIn').value.trim(); if(k){ setKey(k); SET.faq = SET.kh = null; initSet(); } });
